@@ -1,0 +1,22 @@
+{% extends "blogs/base.html" %}
+
+{% block title %}{{ post.title }} · Blog{% endblock %}
+
+{% block content %}
+<article class="post-detail">
+    <a class="back-link" href="{% url 'blogs:home' %}">← All posts</a>
+    <header>
+        <div class="post-meta">
+            <time datetime="{{ post.date_added|date:'c' }}">{{ post.date_added|date:"F j, Y · H:i" }}</time>
+            <span>by @{{ post.owner.username }}</span>
+        </div>
+        <h1>{{ post.title }}</h1>
+    </header>
+    <div class="post-text">{{ post.text|linebreaks }}</div>
+    {% if user.is_authenticated and post.owner == user %}
+        <div class="detail-actions">
+            <a class="button" href="{% url 'blogs:edit_post' post.pk %}">Edit this post</a>
+        </div>
+    {% endif %}
+</article>
+{% endblock %}

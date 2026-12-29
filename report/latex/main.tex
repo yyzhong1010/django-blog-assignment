@@ -1,0 +1,233 @@
+% ============================================================
+%  深圳大学实验报告模板
+%  基于 Experiment_Report_Template_SZU_Python2026 (3).zip 改写
+% ============================================================
+\documentclass[a4paper,10pt]{article}
+
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont{Microsoft YaHei}
+\setCJKsansfont{Microsoft YaHei}
+\setCJKmonofont{Microsoft YaHei}
+\setmainfont{Times New Roman}
+\setmonofont{Consolas}
+
+\usepackage{geometry}
+\geometry{left=0.78in,right=0.78in,top=0.65in,bottom=0.65in}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+\usepackage{float}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,urlcolor=blue!45!black}
+\graphicspath{{../figures/}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\parindent}{2em}
+\setlength{\parskip}{2pt}
+\renewcommand{\arraystretch}{1.04}
+\setlist[itemize]{leftmargin=1.7em,itemsep=0pt,topsep=1pt}
+
+\begin{document}
+
+\begin{titlepage}
+    \thispagestyle{empty}
+    \centering
+    \vspace*{1.7cm}
+    \Huge{\textbf{深 \ 圳 \ 大 \ 学 \ 实 \ 验 \ 报 \ 告}}\\[1.3cm]
+    {\Large\textbf{课程名称}\quad\underline{\makebox[8cm][c]{Python程序设计}}}\\[0.42cm]
+    {\Large\noindent\makebox[3.2cm][l]{\textbf{项目名称}}
+    \underline{\parbox[c][1.1em]{8cm}{\centering Django 博客系统}}}\\[0.42cm]
+    {\Large\noindent\makebox[3.2cm][l]{\textbf{学 \quad \quad 院}}
+    \underline{\makebox[8cm][c]{人工智能学院}}}\\[0.42cm]
+    {\Large\noindent\makebox[3.2cm][l]{\textbf{专 \quad \quad 业}}
+    \underline{\makebox[8cm][c]{人工智能}}}\\[0.42cm]
+    {\Large\noindent\makebox[3.2cm][l]{\textbf{指导教师}}
+    \underline{\makebox[8cm][c]{舒婷}}}\\[0.42cm]
+    {\Large\noindent\makebox[3.2cm][l]{\textbf{报 \quad 告 \quad 人}}
+    \underline{\makebox[3.4cm][c]{王勇利}}
+    \hspace{0.25cm}\textbf{学号}
+    \underline{\makebox[3.5cm][c]{2025681129}}}\\[0.42cm]
+    {\Large\noindent\makebox[3.2cm][l]{\textbf{实验时间}}
+    \underline{\makebox[8cm][c]{2026年12月29日}}}\\[0.42cm]
+    {\Large\noindent\makebox[3.2cm][l]{\textbf{提交时间}}
+    \underline{\makebox[8cm][c]{2026年12月29日}}}\\[1.1cm]
+    \vfill
+    \Large{\textbf{教务处制}}
+\end{titlepage}
+\setcounter{page}{2}
+
+\section{Objectives}
+
+本项目完成教材练习 19-1 与 19-5，建立一个可实际运行的 Django 博客：
+
+\begin{itemize}
+    \item 创建名为 \texttt{Blog} 的项目和应用 \texttt{blogs}，实现 \texttt{BlogPost} 模型。
+    \item 提供首页、帖子详情、新建帖子、编辑帖子和登录/退出页面。
+    \item 后端管理员可查看、搜索、筛选和管理帖子；本地数据库含超级用户与演示帖子。
+    \item 所有帖子均可公开阅读；只有注册用户可发帖，且只能编辑自己拥有的帖子。
+\end{itemize}
+
+\section{Overview}
+
+数据由 SQLite 保存。\texttt{BlogPost} 包含标题、正文、自动添加时间，以及指向 Django 内置用户模型的
+外键 \texttt{owner}。模型和首页均按 \texttt{date\_added}、\texttt{id} 升序排列，形成稳定的时间顺序。
+公共用户阅读首页和详情页时不要求登录；创建与编辑视图使用 \texttt{login\_required}。
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{p{4.4cm}p{2.7cm}p{7.3cm}}
+\toprule
+URL & 访问者 & 行为 \\
+\midrule
+\texttt{/}、\texttt{/posts/<id>/} & 所有人 & 公开时间线与完整帖子 \\
+\texttt{/posts/new/} & 已登录用户 & ModelForm 校验并保存，作者取当前用户 \\
+\texttt{/posts/<id>/edit/} & 仅作者 & 按帖子 ID 与当前用户联合查询；他人返回 404 \\
+\texttt{/accounts/login/} & 未登录用户 & Django 登录表单 \\
+\texttt{/admin/} & 超级用户 & 管理帖子与用户 \\
+\bottomrule
+\end{tabular}
+\caption{页面职责与访问边界}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{home_page.png}
+\caption{匿名访问首页：三篇演示帖子按时间从旧到新公开显示}
+\end{figure}
+
+\noindent\textbf{GitHub：}\url{https://github.com/yyzhong1010/django-blog-assignment}
+
+\newpage
+\section{Implementations}
+
+\textbf{模型与表单。}标题和正文是用户可编辑字段；添加时间由 \texttt{auto\_now\_add} 生成；所有权
+不在表单中由用户填写，而由视图从 \texttt{request.user} 赋值，避免伪造作者。
+
+\begin{verbatim}
+class BlogPost(models.Model):
+    title = models.CharField(max_length=200)
+    text = models.TextField()
+    date_added = models.DateTimeField(auto_now_add=True)
+    owner = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+\end{verbatim}
+
+\textbf{创建与编辑。}新建视图仅在表单有效时创建帖子；编辑视图首先执行带所有权条件的查询，
+因此未授权用户在读取对象或处理 POST 内容前就已返回 404。
+
+\begin{verbatim}
+@login_required
+def edit_post(request, pk):
+    post = get_object_or_404(BlogPost, pk=pk, owner=request.user)
+    form = BlogPostForm(request.POST or None, instance=post)
+    if request.method == 'POST' and form.is_valid():
+        form.save()
+        return redirect('blogs:post_detail', pk=post.pk)
+\end{verbatim}
+
+后台使用自定义 \texttt{BlogPostAdmin}：列表显示标题、作者、时间；可按作者和时间筛选，可按标题、
+正文、用户名搜索；添加/编辑页保留所有模型字段，\texttt{date\_added} 只读。
+
+\begin{figure}[H]
+\centering
+\begin{minipage}{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{admin_posts.png}
+\end{minipage}\hfill
+\begin{minipage}{0.48\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{new_post_form.png}
+\end{minipage}
+\caption{左：超级用户后台中的三篇帖子；右：Alice 登录后的新建帖子表单}
+\end{figure}
+
+\newpage
+\section{Results}
+
+本地环境为 Windows、Python 3.12.14、Django 5.2.20、SQLite。运行步骤如下：
+
+\begin{verbatim}
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe manage.py migrate
+.venv\Scripts\python.exe manage.py seed_demo
+.venv\Scripts\python.exe manage.py runserver
+\end{verbatim}
+
+\texttt{seed\_demo} 实际创建超级用户 \texttt{admin}、普通用户 \texttt{alice}/\texttt{bob} 和
+三篇帖子。演示密码只用于本地课程检查，不应直接用于部署。
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{p{7.4cm}p{1.7cm}p{4.9cm}}
+\toprule
+验证内容 & 结果 & 关键证据 \\
+\midrule
+模型、URL、后台注册 & 2/2 通过 & 字符串、详情地址、已注册 \\
+公共首页、详情、时间顺序 & 3/3 通过 & 匿名 200；旧帖在新帖之前 \\
+登录、建帖、空表单校验 & 4/4 通过 & 作者自动为当前用户；空表单不保存 \\
+所有权与管理员权限 & 4/4 通过 & 他人编辑 404；管理员页面 200 \\
+\bottomrule
+\end{tabular}
+\caption{13 项自动化测试的完成情况}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\linewidth]{test_terminal.png}
+\caption{实际运行检查与测试：Django system check 通过，13 项测试全部 OK}
+\end{figure}
+
+\section{Discussion}
+
+核心安全点是先限制查询范围，再处理表单。若先取帖子再比较作者，容易遗漏 POST 分支或隐式泄露
+帖子存在性；当前 \texttt{get\_object\_or\_404(pk=pk, owner=request.user)} 同时覆盖 GET 与 POST。
+实测测试也验证了 Bob 对 Alice 帖子的两个方法均返回 404，数据库内容保持不变。
+
+开发过程中使用浏览器快照检查模板：首次无界面 Chrome 在当前环境因 GPU 进程失败，改为在可用的
+独立进程配置下启动后成功得到首页、后台、登录与表单截图；同时用 Django 测试客户端验证所有
+权限分支。它们分别证明“页面实际可渲染”和“后端规则实际生效”，避免只凭静态代码判断完成。
+
+当前实现适合单机课程环境：SQLite 便于复现，但并发写入能力有限；页面未实现富文本编辑器或分页。
+后续可加入注册页面、修改密码、公共作者主页、分页和 PostgreSQL，并在生产环境关闭 DEBUG、
+使用环境变量保存 SECRET\_KEY。现版本已经完整覆盖题目要求的模型、表单、管理员和所有权约束。
+
+\newpage
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[thick]
+    ($(current page.north west)+(2cm,-3cm)$)
+    rectangle
+    ($(current page.south east)+(-2cm,3.5cm)$);
+  \node[anchor=west,font=\bfseries] at ($(current page.north west)+(2.75cm,-3.7cm)$)
+    {指导教师批阅意见：};
+  \node[anchor=west,font=\bfseries] at ($(current page.north west)+(2.75cm,-12cm)$)
+    {成绩评定：};
+  \node[anchor=east,font=\bfseries] at ($(current page.north east)+(-2.75cm,-18cm)$)
+    {指导教师签字：\quad\quad\quad\quad\quad};
+  \node[anchor=east,font=\bfseries] at ($(current page.north east)+(-2.75cm,-19.7cm)$)
+    {年\quad\quad 月\quad\quad 日};
+  \node[anchor=west,font=\bfseries] at ($(current page.north west)+(2.75cm,-21.5cm)$)
+    {备注：};
+\end{tikzpicture}
+\null
+\begin{tikzpicture}[remember picture, overlay]
+  \node[anchor=north west,inner sep=0pt,text width=\dimexpr\paperwidth-4cm\relax]
+  at ($(current page.south west)+(2cm,3.1cm)$) {
+    \begin{minipage}{\dimexpr\paperwidth-4cm\relax}
+      \small
+      \noindent\textbf{注：}\;1、报告内的项目或内容设置，可根据实际情况加以调整和补充。\\[0.2cm]
+      \phantom{\textbf{注：}\;}2、教师批改学生实验报告时间应在学生提交实验报告时间后 10 日内。
+    \end{minipage}
+  };
+\end{tikzpicture}
+
+\end{document}

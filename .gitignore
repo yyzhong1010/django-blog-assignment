@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.idea/
+.vscode/
+.chrome-*/
+.edge-*/
+report/render_check/
+report/latex/build/
+report/figures/*.html
+*.aux
+*.log
+*.out
+*.xdv
